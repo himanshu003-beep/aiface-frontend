@@ -1,0 +1,13 @@
+# Local & runtime files
+.env
+.env.*
+*.log
+*.pid
+
+# Dependencies (if Node tooling added later)
+node_modules/
+
+# Editor & OS files
+.vscode/
+.idea/
+.DS_Store

@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#060913">
+    <title>AIFace Attendance — Enterprise Portal</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="./styles.css">
+</head>
+
+<body>
+    <div class="app-shell">
+        <header class="top-header">
+            <div class="brand-block">
+                <div class="brand-icon" aria-hidden="true">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M3 7V5a2 2 0 0 1 2-2h2"/>
+                        <path d="M17 3h2a2 2 0 0 1 2 2v2"/>
+                        <path d="M21 17v2a2 2 0 0 1-2 2h-2"/>
+                        <path d="M7 21H5a2 2 0 0 1-2-2v-2"/>
+                        <circle cx="12" cy="10" r="3"/>
+                        <path d="M7.5 18a4.5 4.5 0 0 1 9 0"/>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="logo-title">AIFace Attendance</h1>
+                    <p class="brand-subtitle">Dual-Gate Biometric Access &amp; Live Monitor</p>
+                </div>
+            </div>
+
+            <div class="header-right">
+                <div class="live-telemetry" title="WebSocket status, vector engine, and live IST Date &amp; Time">
+                    <span class="status-pill">
+                        <span id="statusDot" class="status-dot"></span>
+                        <span id="statusText">Connecting</span>
+                    </span>
+                    <span class="clock-divider"></span>
+                    <span id="engineBadge" class="engine-pill typesense" title="Typesense Only Recognition Engine">Typesense · 0.90</span>
+                    <span class="clock-divider"></span>
+                    <span id="liveIstClock" class="live-clock">-- --- ---- · --:--:-- IST</span>
+                </div>
+
+                <div class="header-actions">
+                    <button type="button" class="btn-register" onclick="openRegisterModal()">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/></svg>
+                        Register Employee
+                    </button>
+
+                    <button type="button" class="btn-employees" onclick="openEmployeeListModal()">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                        Employees
+                    </button>
+
+                    <button type="button" class="btn-clear" onclick="clearDashboard()">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                        Clear
+                    </button>
+
+                    <button type="button" class="btn-restore" onclick="restoreBackup()">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
+                        Restore
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <main>
+            <section class="stats-grid" aria-label="Attendance statistics">
+                <div class="stat-card accent-blue">
+                    <div class="stat-top">
+                        <span class="stat-label">Total Records</span>
+                        <span class="stat-icon blue" aria-hidden="true">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                        </span>
+                    </div>
+                    <div id="statTotal" class="stat-value total">0</div>
+                </div>
+
+                <div class="stat-card accent-green">
+                    <div class="stat-top">
+                        <span class="stat-label">Currently In Office</span>
+                        <span class="stat-icon green" aria-hidden="true">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+                        </span>
+                    </div>
+                    <div id="statInOffice" class="stat-value in-office">0</div>
+                </div>
+
+                <div class="stat-card accent-purple">
+                    <div class="stat-top">
+                        <span class="stat-label">Checked Out</span>
+                        <span class="stat-icon purple" aria-hidden="true">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+                        </span>
+                    </div>
+                    <div id="statCheckedOut" class="stat-value checked-out">0</div>
+                </div>
+
+                <div class="stat-card accent-red">
+                    <div class="stat-top">
+                        <span class="stat-label">Unknown Visitors</span>
+                        <span class="stat-icon red" aria-hidden="true">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                        </span>
+                    </div>
+                    <div id="statUnauthorized" class="stat-value unauthorized">0</div>
+                </div>
+            </section>
+
+            <section id="liveStreamSection" class="live-stream-panel" aria-label="Live camera screening and real-time detections">
+                <div class="live-panel-header">
+                    <div class="live-panel-title-wrap">
+                        <span id="streamLiveDot" class="stream-dot"></span>
+                        <div>
+                            <h2 class="live-panel-title">Live Camera Screening &amp; Real-Time Feed</h2>
+                            <p id="streamModeSub" class="live-panel-sub">Waiting for camera stream — runs live updates with IST Date &amp; Time</p>
+                        </div>
+                    </div>
+                    <div class="live-panel-meta">
+                        <span id="streamLastEventTime" class="count-pill">No live event yet</span>
+                    </div>
+                </div>
+
+                <div class="live-panel-body">
+                    <div id="liveCameraGrid" class="camera-feed-grid">
+                        <div class="camera-standby-card">
+                            <span>Camera stream standby — start <code>stream.py</code> to view live gate screening here.</span>
+                        </div>
+                    </div>
+
+                    <div class="live-detection-box">
+                        <div class="live-detection-header">
+                            <span class="stat-label" style="margin:0;">Latest Live Detections</span>
+                            <span id="detectionEngineHint" class="engine-mini">Typesense · Threshold 0.90</span>
+                        </div>
+                        <div id="liveDetectionFeed" class="live-detection-list">
+                            <div class="detection-empty">Walk in front of an active camera to see real-time recognition + IST Date &amp; Time.</div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="toolbar" aria-label="Attendance filters">
+                <div class="toolbar-controls">
+                    <div class="search-box">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                        <input
+                            type="search"
+                            id="searchInput"
+                            class="search-input"
+                            placeholder="Search name, ID, gate, or log #..."
+                            oninput="filterRecords()"
+                        >
+                    </div>
+
+                    <div class="filter-group">
+                        <label for="recordFilter" class="stat-label" style="margin:0;">View:</label>
+                        <select id="recordFilter" class="filter-select" onchange="filterRecords()">
+                            <option value="ALL">All Records</option>
+                            <option value="IN_OFFICE">In Office Only</option>
+                            <option value="CHECKED_OUT">Checked Out Only</option>
+                            <option value="UNAUTHORIZED">Unknown Visitors Only</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div id="filterCountBadge" class="count-pill">
+                    Showing 0 of 0 records
+                </div>
+            </section>
+
+            <section class="table-container" aria-label="Attendance records">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Log ID</th>
+                            <th>Photo</th>
+                            <th>User ID</th>
+                            <th>Name</th>
+                            <th>Login Time (IST)</th>
+                            <th>Logout Time (IST)</th>
+                            <th>Duration</th>
+                            <th>Status</th>
+                            <th>Match Score</th>
+                            <th style="text-align:center;">Action</th>
+                        </tr>
+                    </thead>
+
+                    <tbody id="attendanceTableBody">
+                        <tr>
+                            <td colspan="10" style="text-align:center;color:var(--text-muted);padding:44px;">
+                                Loading attendance logs...
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </section>
+        </main>
+    </div>
+
+    <!-- Employee Registration Modal (Enterprise Multi-Camera Studio) -->
+    <div id="registerModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="registerModalTitle">
+        <div class="modal-content" style="max-width: 680px;">
+            <button type="button" class="close-btn" aria-label="Close registration" onclick="closeRegisterModal()">
+                &times;
+            </button>
+
+            <h2 id="registerModalTitle" class="modal-title">Register New Employee</h2>
+
+            <form id="registerForm" onsubmit="handleRegisterSubmit(event)">
+                <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;">
+                    <div class="form-group">
+                        <label for="regEmpId">User ID (Unique Employee ID)</label>
+                        <input
+                            type="text"
+                            id="regEmpId"
+                            class="form-control"
+                            placeholder="e.g. Emp_01"
+                            maxlength="50"
+                            required
+                        >
+                    </div>
+
+                    <div class="form-group">
+                        <label for="regName">User Name (Full Name)</label>
+                        <input
+                            type="text"
+                            id="regName"
+                            class="form-control"
+                            placeholder="e.g. Employee Name"
+                            maxlength="100"
+                            required
+                        >
+                    </div>
+                </div>
+
+                <label class="stat-label" style="display:block;margin-bottom:8px;">
+                    Step 1: Choose Camera Source
+                </label>
+
+                <div class="upload-options">
+                    <button type="button" id="tabCamera" class="tab-btn" onclick="switchPhotoTab('camera')">
+                        Webcam Studio
+                    </button>
+
+                    <button type="button" id="tabRtsp" class="tab-btn" onclick="switchPhotoTab('rtsp')">
+                        Office Gate Camera
+                    </button>
+
+                    <button type="button" id="tabFile" class="tab-btn active" onclick="switchPhotoTab('file')">
+                        Upload Photo(s)
+                    </button>
+                </div>
+
+                <label class="stat-label" style="display:block;margin-bottom:6px;">
+                    Step 2: Select Target Angle (2-3 angles recommended)
+                </label>
+
+                <div id="shotGuideChips" class="shot-guide-chips">
+                    <button type="button" class="shot-chip active" data-angle="Front Look" onclick="selectShotAngle('Front Look', this)">1. Front Look</button>
+                    <button type="button" class="shot-chip" data-angle="Slight Left" onclick="selectShotAngle('Slight Left', this)">2. Slight Left</button>
+                    <button type="button" class="shot-chip" data-angle="Slight Right" onclick="selectShotAngle('Slight Right', this)">3. Slight Right</button>
+                    <button type="button" class="shot-chip" data-angle="Office Gate View" onclick="selectShotAngle('Office Gate View', this)">4. Office Gate View</button>
+                </div>
+
+                <div id="fileUploadBox" class="form-group">
+                    <label for="regPhotoFile">Employee face photo(s)</label>
+                    <input
+                        type="file"
+                        id="regPhotoFile"
+                        class="form-control"
+                        accept="image/*"
+                        multiple
+                        onchange="handleFileInputChange(event)"
+                    >
+                    <small style="display:block;color:var(--text-muted);margin-top:6px;">
+                        Each selected image is automatically verified for sharpness and single clear face.
+                    </small>
+                </div>
+
+                <div id="liveCameraBox">
+                    <div style="width:100%;display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+                        <label for="webcamDeviceSelect" style="font-size:12px;color:var(--text-muted);font-weight:600;margin:0;">Camera:</label>
+                        <select id="webcamDeviceSelect" class="form-control" style="flex:1;padding:7px 10px;font-size:13px;" onchange="startWebcamStream()"></select>
+                    </div>
+                    <video id="webcamVideo" autoplay playsinline muted></video>
+                    <img id="cameraPreview" alt="Snapshot preview">
+
+                    <div style="display:flex;gap:10px;width:100%;justify-content:center;flex-wrap:wrap;">
+                        <button
+                            type="button"
+                            id="btnCapture"
+                            onclick="captureLiveSnapshot()"
+                            style="background:var(--accent-green);color:#fff;"
+                        >
+                            Capture &amp; Check Face
+                        </button>
+
+                        <button
+                            type="button"
+                            id="btnRetake"
+                            onclick="retakeLiveSnapshot()"
+                            style="display:none;background:var(--accent-amber);color:#000;"
+                        >
+                            Live Camera View
+                        </button>
+                    </div>
+                </div>
+
+                <div id="officeRtspBox">
+                    <div style="width:100%;display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+                        <label for="rtspGateSelect" style="font-size:12px;color:var(--text-muted);font-weight:600;margin:0;">Office Gate:</label>
+                        <select id="rtspGateSelect" class="form-control" style="flex:1;padding:7px 10px;font-size:13px;">
+                            <option value="office_login">Office Gate 1 (LOGIN RTSP)</option>
+                            <option value="office_logout">Office Gate 2 (LOGOUT RTSP)</option>
+                        </select>
+                        <button
+                            type="button"
+                            id="btnFetchRtsp"
+                            onclick="captureRtspGateSnapshot()"
+                            style="background:var(--accent-blue);color:#fff;"
+                        >
+                            Capture Gate Frame
+                        </button>
+                    </div>
+                    <img id="rtspPreviewImg" alt="Office Gate Snapshot Preview">
+                </div>
+
+                <div id="regQualityBanner" class="quality-banner" role="status"></div>
+
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+                    <span class="stat-label" style="margin:0;">Step 3: Verified Capture Queue</span>
+                    <span id="shotCountHint" style="font-size:12px;color:var(--text-muted);font-weight:600;">0 / 5 shots ready</span>
+                </div>
+
+                <div id="capturedShotsTray" class="shot-tray"></div>
+
+                <button
+                    type="submit"
+                    id="btnRegisterSubmit"
+                    class="btn-register"
+                    style="width:100%;margin-top:6px;"
+                >
+                    Submit &amp; Register Employee
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Registered Employees Modal -->
+    <div id="employeeModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="employeeModalTitle">
+        <div class="modal-content" style="max-width:620px;">
+            <button
+                type="button"
+                class="close-btn"
+                aria-label="Close employee list"
+                onclick="closeModal('employeeModal')"
+            >
+                &times;
+            </button>
+
+            <h2 id="employeeModalTitle" class="modal-title">Registered Employees</h2>
+
+            <div id="employeeListContainer">
+                <p style="color:var(--text-muted);">Loading employees...</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Registered Photo vs Latest Live Photo Modal -->
+    <div
+        id="photoComparisonModal"
+        class="modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="modalPhotoEmpId"
+    >
+        <div class="modal-content" style="max-width:720px;">
+            <button
+                type="button"
+                class="close-btn"
+                aria-label="Close photo comparison"
+                onclick="closePhotoComparisonModal()"
+            >
+                &times;
+            </button>
+
+            <h2 id="modalPhotoEmpId" class="modal-title">
+                Employee Photo Verification
+            </h2>
+
+            <div class="photo-comparison-grid">
+                <div>
+                    <div class="comparison-label" style="color:#60a5fa;">
+                        Registered Reference
+                    </div>
+
+                    <img
+                        id="imgRegisteredPhoto"
+                        class="comparison-photo"
+                        src=""
+                        alt="Registered employee photo"
+                    >
+                </div>
+
+                <div>
+                    <div class="comparison-label" style="color:#34d399;">
+                        Latest Live Capture
+                    </div>
+
+                    <img
+                        id="imgLivePhoto"
+                        class="comparison-photo"
+                        src=""
+                        alt="Latest live attendance photo"
+                    >
+                </div>
+            </div>
+
+            <div style="text-align:right;margin-top:20px;">
+                <button
+                    type="button"
+                    onclick="closePhotoComparisonModal()"
+                    style="background:#1e293b;color:#f8fafc;border-color:var(--border-strong);padding:8px 20px;"
+                >
+                    Close
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Photo Lightbox Modal (HD Preview) -->
+    <div id="photoLightboxModal" class="modal" role="dialog" aria-modal="true" onclick="if(event.target === this) closePhotoLightbox()">
+        <div class="modal-content" style="max-width: 440px; text-align: center; padding: 24px;">
+            <button type="button" class="close-btn" onclick="closePhotoLightbox()">&times;</button>
+            <h3 id="lightboxTitle" style="color: #93c5fd; margin-bottom: 6px; font-size: 18px;">Face Capture</h3>
+            <p id="lightboxSubtitle" style="font-size: 12.5px; color: var(--text-muted); margin-bottom: 14px;"></p>
+            <img id="lightboxImg" src="" alt="Face Preview" style="width: 100%; max-height: 380px; object-fit: contain; border-radius: 12px; border: 1px solid var(--border-strong); background: var(--bg-input);">
+            <div style="margin-top: 16px;">
+                <button type="button" onclick="closePhotoLightbox()" style="background:#1e293b;color:#f8fafc;border-color:var(--border-strong);padding:8px 24px;border-radius:8px;">Close Preview</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Row Detail View Modal -->
+    <div id="recordDetailModal" class="modal" role="dialog" aria-modal="true" onclick="if(event.target === this) closeRecordDetailModal()">
+        <div class="modal-content" style="max-width: 520px; padding: 24px;">
+            <button type="button" class="close-btn" onclick="closeRecordDetailModal()">&times;</button>
+            <h2 class="modal-title" style="color: #93c5fd; margin-bottom: 16px;">Attendance Record Details</h2>
+            <div id="recordDetailBody" style="font-size: 14px; line-height: 1.8;"></div>
+            <div style="text-align: right; margin-top: 20px;">
+                <button type="button" onclick="closeRecordDetailModal()" class="btn-register" style="padding: 8px 20px; border-radius: 8px;">Done</button>
+            </div>
+        </div>
+    </div>
+
+    <script defer src="./config.js"></script>
+    <script defer src="./app.js"></script>
+</body>
+</html>
