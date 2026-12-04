@@ -29,3 +29,9 @@ Standalone enterprise glassmorphic web dashboard for the AI Face Recognition Att
    ```
 
 > **Requirement:** Make sure `aiface-backend` (`:8000`) is running with `CORS_ORIGINS` allowing `http://127.0.0.1:5500` / `http://localhost:5500`.
+
+## Project Documentation
+- [`DESIGN.md`](./DESIGN.md) — UI/UX guidelines, tokens & breakpoints
+- [`USER_FLOWS.md`](./USER_FLOWS.md) — End-to-end user & dashboard journeys
+- [`TECH_STACK.md`](./TECH_STACK.md) — Frontend stack overview
+- [`ACCEPTANCE_CRITERIA.md`](./ACCEPTANCE_CRITERIA.md) — Definition of done
