@@ -1,0 +1,55 @@
+@import "tailwindcss";
+
+:root {
+  --bg-base: #060913;
+  --bg-surface: rgba(15, 23, 42, 0.78);
+  --bg-card: #0f172a;
+  --bg-elevated: #162036;
+  --bg-input: #090e1a;
+  --border-subtle: rgba(148, 163, 184, 0.14);
+  --border-strong: rgba(148, 163, 184, 0.28);
+  --text-main: #f8fafc;
+  --text-secondary: #cbd5e1;
+  --text-muted: #94a3b8;
+}
+
+html {
+  color-scheme: dark;
+}
+
+body {
+  background-color: var(--bg-base);
+  background-image:
+    radial-gradient(ellipse 75% 45% at 10% -10%, rgba(59, 130, 246, 0.14), transparent 65%),
+    radial-gradient(ellipse 65% 45% at 92% -5%, rgba(139, 92, 246, 0.12), transparent 60%);
+  background-attachment: fixed;
+  color: var(--text-main);
+  min-height: 100vh;
+  -webkit-font-smoothing: antialiased;
+}
+
+@keyframes livePulseDot {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.55);
+  }
+  50% {
+    box-shadow: 0 0 0 6px rgba(16, 185, 129, 0);
+  }
+}
+
+.status-dot-live {
+  animation: livePulseDot 2s infinite;
+}
+
+@keyframes rowLiveFlash {
+  0% {
+    background-color: rgba(16, 185, 129, 0.28);
+  }
+  100% {
+    background-color: transparent;
+  }
+}
+
+.row-live-pulse td {
+  animation: rowLiveFlash 2.4s ease-out;
+}
