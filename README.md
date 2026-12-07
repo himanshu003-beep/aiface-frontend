@@ -1,37 +1,20 @@
-# AIFace Frontend — Attendance Portal Dashboard
+# AIFace Frontend (`aiface-frontend`)
 
-Standalone enterprise glassmorphic web dashboard for the AI Face Recognition Attendance System. Connects to `aiface-backend` over REST and WebSockets.
+Dark-mode live monitoring dashboard, RTSP camera tile viewer, and employee enrollment UI (`http://127.0.0.1:5500`).
 
-## Features
-- Live **IST Date & Time** clock (`#liveIstClock`) and **Typesense (`0.90`)** status indicator
-- **Live Camera Screening & Real-Time Feed**: Displays live gate camera previews and real-time face detection events with IST Date & Time
-- Real-time WebSocket updates (`ATTENDANCE_UPDATE`, `CAMERA_DETECTION`, `STREAM_HEARTBEAT`) with animated row highlights
-- Live search (`#searchInput`) and status filters (`All`, `In Office Only`, `Checked Out Only`, `Unknown Visitors Only`)
-- **Enterprise Multi-Camera Registration Studio**: Supports Webcam Studio, Office Gate RTSP snapshots, multi-file upload, angle presets, real-time face quality checks, and **Add Angles** for existing employees
+- **Live Monitoring:** Real-time WebSocket detection cards (`WS /ws/attendance`), IST clock, and camera tile relay
+- **Enrollment Studio:** Webcam Studio, Office Gate RTSP snapshots, multi-angle capture tray, and `Add Angles` workflow
+- **Engine Indicator:** Displays active Typesense `0.90` recognition status
 
-## File Structure
-- `index.html` — Main dashboard HTML structure, live stream section, and registration modals
-- `styles.css` — Dark glassmorphic dashboard and studio stylesheet
-- `config.js` — Backend API and WebSocket URL configuration
-- `app.js` — Live WebSocket handler, live stream viewer, polling fallback, studio registration, and modals
-- `login.html` — Portal redirect / entry page
+## Quick Start
 
-## Setup & Run
+```bash
+cd ~/Music/aiface-workspace && ./start_all.sh --restart --no-camera
+```
 
-1. *(Optional)* Update `config.js` if `aiface-backend` runs on another host or port (defaults to port `8000` on current hostname).
-2. Serve the static files on port `5500`:
-   ```bash
-   python3 -m http.server 5500 --bind 0.0.0.0
-   ```
-3. Open in browser:
-   ```text
-   http://127.0.0.1:5500
-   ```
+## Documentation in This Repository
 
-> **Requirement:** Make sure `aiface-backend` (`:8000`) is running with `CORS_ORIGINS` allowing `http://127.0.0.1:5500` / `http://localhost:5500`.
-
-## Project Documentation
-- [`DESIGN.md`](./DESIGN.md) — UI/UX guidelines, tokens & breakpoints
-- [`USER_FLOWS.md`](./USER_FLOWS.md) — End-to-end user & dashboard journeys
-- [`TECH_STACK.md`](./TECH_STACK.md) — Frontend stack overview
-- [`ACCEPTANCE_CRITERIA.md`](./ACCEPTANCE_CRITERIA.md) — Definition of done
+- [2. DESIGN.md](./2.%20DESIGN.md)
+- [7. Readme.md](./7.%20Readme.md) *(Master index for all 15 numbered docs across the 3 repos)*
+- [10. Feature Development.md](./10.%20Feature%20Development.md)
+- [14. Testing & QA.md](./14.%20Testing%20%26%20QA.md)
