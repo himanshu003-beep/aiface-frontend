@@ -102,6 +102,10 @@ export function formatDetectionActionLabel(action?: string): ActionBadgeStyle {
     cooldown_throttled: { text: "VERIFIED (COOLDOWN)", tone: "success" },
     unknown_suppressed: { text: "UNKNOWN (SEEN)", tone: "danger" },
     uncertain_suppressed: { text: "EVALUATING", tone: "checkedout" },
+    spoof_detected: { text: "SPOOF BLOCKED", tone: "danger" },
+    liveness_uncertain: { text: "LIVENESS UNCERTAIN", tone: "checkedout" },
+    liveness_model_error: { text: "LIVENESS ERROR", tone: "danger" },
+    alignment_failed: { text: "ALIGNMENT FAILED", tone: "danger" },
   };
   if (action && map[action]) {
     return map[action];

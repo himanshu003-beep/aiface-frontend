@@ -6,6 +6,8 @@ import {
   EmployeePhotosComparison,
   FaceValidationQuality,
   HealthResponse,
+  LivenessEventsResponse,
+  LivenessStatusResponse,
   RegistrationCamerasResponse,
   RtspSnapshotResponse,
   StreamStatusResponse,
@@ -164,4 +166,14 @@ export async function submitEmployeeRegistration(params: {
 
 export function buildStreamFrameUrl(cameraId: string, cacheBust: number): string {
   return `${getApiBase()}/api/stream/frame/${encodeURIComponent(cameraId)}?t=${cacheBust}`;
+}
+
+export function fetchLivenessStatus(): Promise<LivenessStatusResponse> {
+  return requestJson<LivenessStatusResponse>("/api/liveness/status");
+}
+
+export function fetchLivenessEvents(limit = 50): Promise<LivenessEventsResponse> {
+  return requestJson<LivenessEventsResponse>(
+    `/api/liveness/events?limit=${encodeURIComponent(String(limit))}`
+  );
 }

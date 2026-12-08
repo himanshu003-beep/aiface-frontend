@@ -14,7 +14,7 @@ const SAMPLE_RECORDS: AttendanceRecord[] = [
   {
     id: 101,
     user_id: "Emp_01",
-    name: "Enter your name",
+    name: "O'Connor, Rahul",
     camera_id: "OFFICE_RTSP_LOGIN",
     login_time: "2026-12-07 09:30:15",
     logout_time: "-",
@@ -25,7 +25,7 @@ const SAMPLE_RECORDS: AttendanceRecord[] = [
   {
     id: 102,
     user_id: "Emp_02",
-    name: "Enter your name",
+    name: "Priya Sharma",
     camera_id: "OFFICE_RTSP",
     login_time: "2026-12-07 09:00:00",
     logout_time: "2026-12-07 18:15:30",
@@ -101,12 +101,22 @@ describe("attendance stats and filtering", () => {
 });
 
 describe("action labels, photo URLs, and CSV export", () => {
-  it("maps known backend detection statuses cleanly", () => {
+  it("maps known backend detection and liveness statuses cleanly", () => {
     expect(formatDetectionActionLabel("no_active_login_found")).toEqual({
       text: "NO ACTIVE LOGIN",
       tone: "danger",
     });
     expect(formatDetectionActionLabel("login_recorded").text).toBe("CHECKED IN");
+    expect(formatDetectionActionLabel("spoof_detected")).toEqual({
+      text: "SPOOF BLOCKED",
+      tone: "danger",
+    });
+    expect(formatDetectionActionLabel("liveness_uncertain").text).toBe(
+      "LIVENESS UNCERTAIN"
+    );
+    expect(formatDetectionActionLabel("liveness_model_error").text).toBe(
+      "LIVENESS ERROR"
+    );
   });
 
   it("normalizes relative photo paths for same-origin Next.js rewrites", () => {

@@ -24,6 +24,7 @@ import { RecordDetailModal } from "@/components/attendance/RecordDetailModal";
 import { KpiGrid } from "@/components/dashboard/KpiGrid";
 import { LiveCameraGrid } from "@/components/dashboard/LiveCameraGrid";
 import { LiveDetectionFeed } from "@/components/dashboard/LiveDetectionFeed";
+import { SecurityEventsPanel } from "@/components/dashboard/SecurityEventsPanel";
 import { EmployeeDirectoryPanel } from "@/components/employees/EmployeeDirectoryPanel";
 import { PhotoComparisonModal } from "@/components/employees/PhotoComparisonModal";
 import { RegistrationStudioModal } from "@/components/employees/RegistrationStudioModal";
@@ -44,11 +45,15 @@ export default function DashboardPage() {
     streamCameras,
     cameraHeartbeatTick,
     vectorStore,
+    livenessEngine,
+    securityEvents,
+    activeLivenessBanner,
     recognitionThreshold,
     minSharpness,
     wsStatus,
     lastPulsedRecordId,
     refreshLogs,
+    refreshSecurityEvents,
     notifyOtherTabs,
   } = useAttendanceSocket();
 
@@ -112,9 +117,11 @@ export default function DashboardPage() {
       setActiveTab(tab);
       if (tab === "employees") {
         void loadEmployees();
+      } else if (tab === "security") {
+        void refreshSecurityEvents();
       }
     },
-    [loadEmployees]
+    [loadEmployees, refreshSecurityEvents]
   );
 
   const handleOpenEmployeesModal = useCallback(() => {
@@ -210,9 +217,16 @@ export default function DashboardPage() {
     return `Last Detection: ${parts.fullText}`;
   }, [liveDetections]);
 
+  const spoofCount = useMemo(
+    () =>
+      securityEvents.filter((e) => e.event_type === "spoof_detected").length,
+    [securityEvents]
+  );
+
   const showLiveSection = activeTab === "overview" || activeTab === "live";
   const showLogsSection = activeTab === "overview" || activeTab === "logs";
   const showDirectorySection = activeTab === "employees";
+  const showSecuritySection = activeTab === "security";
 
   return (
     <div className="mx-auto max-w-[1440px] px-3 py-4 sm:px-7 sm:py-6">
@@ -221,6 +235,8 @@ export default function DashboardPage() {
         istClock={istClock}
         recognitionThreshold={recognitionThreshold}
         vectorStore={vectorStore}
+        livenessEngine={livenessEngine}
+        spoofCount={spoofCount}
         activeTab={activeTab}
         onTabChange={handleTabChange}
         onOpenRegister={() =>
@@ -286,6 +302,8 @@ export default function DashboardPage() {
                 detections={liveDetections}
                 recognitionThreshold={recognitionThreshold}
                 vectorStore={vectorStore}
+                livenessEngine={livenessEngine}
+                activeLivenessBanner={activeLivenessBanner}
               />
             </div>
           </section>
@@ -320,6 +338,16 @@ export default function DashboardPage() {
               onOpenRecordDetail={setDetailRecord}
             />
           </>
+        )}
+
+        {showSecuritySection && (
+          <SecurityEventsPanel
+            events={securityEvents}
+            livenessEngine={livenessEngine}
+            onRefresh={() => {
+              void refreshSecurityEvents();
+            }}
+          />
         )}
 
         {showDirectorySection && (

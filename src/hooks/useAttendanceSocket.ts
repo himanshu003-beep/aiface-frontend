@@ -1,9 +1,12 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { toast } from "sonner";
 import {
   fetchAttendanceLogs,
   fetchClientConfig,
+  fetchLivenessEvents,
+  fetchLivenessStatus,
   fetchStreamStatus,
 } from "@/lib/api";
 import { upsertAttendanceRecord } from "@/lib/attendance-utils";
@@ -15,6 +18,8 @@ import {
 import {
   AttendanceRecord,
   LiveDetectionEvent,
+  LivenessEngineStatus,
+  SecurityEventItem,
   StreamCameraInfo,
   VectorStoreStatus,
   WsIncomingMessage,
@@ -22,7 +27,17 @@ import {
 
 export type WsConnectionStatus = "connecting" | "connected" | "reconnecting";
 
+export interface ActiveLivenessBanner {
+  status: string;
+  camera_id: string;
+  track_id: string;
+  real_score?: number;
+  event_time_ist?: string;
+  seenAtClientMs: number;
+}
+
 const SYNC_CHANNEL_NAME = "aiface_attendance_sync";
+const LIVENESS_DISPLAY_TTL_MS = 10000;
 
 export function useAttendanceSocket() {
   const [records, setRecords] = useState<AttendanceRecord[]>([]);
@@ -30,6 +45,11 @@ export function useAttendanceSocket() {
   const [liveDetections, setLiveDetections] = useState<LiveDetectionEvent[]>([]);
   const [streamCameras, setStreamCameras] = useState<StreamCameraInfo[]>([]);
   const [vectorStore, setVectorStore] = useState<VectorStoreStatus | null>(null);
+  const [livenessEngine, setLivenessEngine] =
+    useState<LivenessEngineStatus | null>(null);
+  const [securityEvents, setSecurityEvents] = useState<SecurityEventItem[]>([]);
+  const [activeLivenessBanner, setActiveLivenessBanner] =
+    useState<ActiveLivenessBanner | null>(null);
   const [recognitionThreshold, setRecognitionThreshold] = useState<number>(
     DEFAULT_RECOGNITION_THRESHOLD
   );
@@ -66,11 +86,38 @@ export function useAttendanceSocket() {
       .map((cam) => ({ ...cam, seenAtClientMs: nowMs }));
     setStreamCameras(fresh);
     setCameraHeartbeatTick((n) => n + 1);
+
+    // Reflect live PROCESSING status while edge buffers frames for a track
+    for (const cam of fresh) {
+      const processingTrack = (cam.track_states || []).find(
+        (tr) => String(tr.liveness_status).toUpperCase() === "PROCESSING"
+      );
+      if (processingTrack) {
+        setActiveLivenessBanner({
+          status: "PROCESSING",
+          camera_id: cam.camera_id,
+          track_id: processingTrack.track_id,
+          event_time_ist: cam.updated_at_ist,
+          seenAtClientMs: nowMs,
+        });
+        break;
+      }
+    }
   }, []);
 
   const pushDetection = useCallback((detection?: LiveDetectionEvent | null) => {
     if (!detection) return;
     setLiveDetections((prev) => [detection, ...prev].slice(0, 8));
+    if (detection.liveness_status) {
+      setActiveLivenessBanner({
+        status: detection.liveness_status,
+        camera_id: detection.camera_id,
+        track_id: detection.track_id || "face_001",
+        real_score: detection.real_score,
+        event_time_ist: detection.event_time_ist,
+        seenAtClientMs: Date.now(),
+      });
+    }
   }, []);
 
   const refreshLogs = useCallback(async (silent = false) => {
@@ -86,13 +133,27 @@ export function useAttendanceSocket() {
     }
   }, []);
 
-  const notifyOtherTabs = useCallback((type: "dashboard_cleared" | "backup_restored") => {
+  const refreshSecurityEvents = useCallback(async () => {
     try {
-      channelRef.current?.postMessage({ type });
+      const res = await fetchLivenessEvents(50);
+      if (Array.isArray(res.events)) {
+        setSecurityEvents(res.events);
+      }
     } catch {
-      // Ignore BroadcastChannel errors
+      // Optional telemetry refresh
     }
   }, []);
+
+  const notifyOtherTabs = useCallback(
+    (type: "dashboard_cleared" | "backup_restored") => {
+      try {
+        channelRef.current?.postMessage({ type });
+      } catch {
+        // Ignore BroadcastChannel errors
+      }
+    },
+    []
+  );
 
   useEffect(() => {
     let cancelled = false;
@@ -148,35 +209,46 @@ export function useAttendanceSocket() {
       await refreshLogs(false);
 
       try {
-        const status = await fetchStreamStatus();
-        if (!cancelled) {
-          if (status.recognition_threshold !== undefined) {
+        const [streamRes, liveRes, secRes] = await Promise.all([
+          fetchStreamStatus().catch(() => null),
+          fetchLivenessStatus().catch(() => null),
+          fetchLivenessEvents(50).catch(() => null),
+        ]);
+        if (!cancelled && streamRes) {
+          if (streamRes.recognition_threshold !== undefined) {
             setRecognitionThreshold(
-              Number(status.recognition_threshold) || 0.9
+              Number(streamRes.recognition_threshold) || 0.9
             );
           }
-          if (status.vector_store) {
-            setVectorStore(status.vector_store);
-          }
-          mergeActiveCameras(status.cameras);
+          if (streamRes.vector_store) setVectorStore(streamRes.vector_store);
+          if (streamRes.liveness) setLivenessEngine(streamRes.liveness);
+          mergeActiveCameras(streamRes.cameras);
           if (
-            Array.isArray(status.recent_detections) &&
-            status.recent_detections.length > 0
+            Array.isArray(streamRes.recent_detections) &&
+            streamRes.recent_detections.length > 0
           ) {
             setLiveDetections((prev) =>
-              prev.length === 0 ? status.recent_detections.slice(0, 8) : prev
+              prev.length === 0 ? streamRes.recent_detections.slice(0, 8) : prev
             );
           }
         }
+        if (!cancelled && liveRes?.engine) {
+          setLivenessEngine(liveRes.engine);
+        }
+        if (!cancelled && Array.isArray(secRes?.events)) {
+          setSecurityEvents(secRes.events);
+        }
       } catch {
-        // Stream status is optional during cold boot
+        // Optional status hydration
       }
     };
 
     const connectWs = () => {
       if (cancelled) return;
       const wsUrl = getWebSocketUrl();
-      setWsStatus((prev) => (prev === "reconnecting" ? "reconnecting" : "connecting"));
+      setWsStatus((prev) =>
+        prev === "reconnecting" ? "reconnecting" : "connecting"
+      );
 
       try {
         const ws = new WebSocket(wsUrl);
@@ -200,9 +272,64 @@ export function useAttendanceSocket() {
             if (data.vector_store) {
               setVectorStore(data.vector_store);
             }
+            if ("liveness" in data && data.liveness) {
+              setLivenessEngine(data.liveness);
+            }
 
             if (data.event === "STREAM_HEARTBEAT") {
               mergeActiveCameras(data.cameras);
+              return;
+            }
+
+            if (
+              data.event === "spoof_detected" ||
+              data.event === "liveness_uncertain" ||
+              data.event === "liveness_model_error"
+            ) {
+              setActiveLivenessBanner({
+                status: data.liveness_status,
+                camera_id: data.camera_id,
+                track_id: data.track_id,
+                real_score: data.real_score,
+                event_time_ist: data.event_time_ist,
+                seenAtClientMs: Date.now(),
+              });
+
+              const syntheticDetection: LiveDetectionEvent = {
+                action: data.event,
+                user_id: "-",
+                name:
+                  data.event === "spoof_detected"
+                    ? "Presentation Attack Blocked"
+                    : data.event === "liveness_model_error"
+                    ? "Liveness Engine Offline"
+                    : "Liveness Check Uncertain",
+                camera_id: data.camera_id,
+                camera_type: "SECURITY",
+                track_id: data.track_id,
+                liveness_status: data.liveness_status,
+                real_score: data.real_score,
+                spoof_score: data.spoof_score,
+                similarity_score: "-",
+                event_time_ist: data.event_time_ist,
+                reason: data.reason,
+              };
+              setLiveDetections((prev) => [syntheticDetection, ...prev].slice(0, 8));
+
+              if (data.security_event) {
+                const ev = data.security_event;
+                setSecurityEvents((prev) => [ev, ...prev].slice(0, 100));
+              }
+
+              if (data.event === "spoof_detected") {
+                toast.error(
+                  `SPOOF DETECTED at ${data.camera_id} (${data.track_id}) — Recognition Skipped`
+                );
+              } else if (data.event === "liveness_model_error") {
+                toast.error(
+                  `Liveness model unavailable at ${data.camera_id} — Fail-closed active`
+                );
+              }
               return;
             }
 
@@ -233,6 +360,9 @@ export function useAttendanceSocket() {
               }
               if (Array.isArray(data.recent_detections)) {
                 setLiveDetections(data.recent_detections.slice(0, 8));
+              }
+              if (Array.isArray(data.security_events)) {
+                setSecurityEvents(data.security_events);
               }
             } else if (
               data.action === "login_recorded" ||
@@ -285,7 +415,11 @@ export function useAttendanceSocket() {
         const kept = prev.filter((c) => now - (c.seenAtClientMs || 0) <= 10000);
         return kept.length === prev.length ? prev : kept;
       });
-    }, 4000);
+      setActiveLivenessBanner((prev) => {
+        if (!prev) return null;
+        return now - prev.seenAtClientMs > LIVENESS_DISPLAY_TTL_MS ? null : prev;
+      });
+    }, 3000);
 
     return () => {
       cancelled = true;
@@ -312,11 +446,15 @@ export function useAttendanceSocket() {
     streamCameras,
     cameraHeartbeatTick,
     vectorStore,
+    livenessEngine,
+    securityEvents,
+    activeLivenessBanner,
     recognitionThreshold,
     minSharpness,
     wsStatus,
     lastPulsedRecordId,
     refreshLogs,
+    refreshSecurityEvents,
     notifyOtherTabs,
   };
 }

@@ -64,15 +64,25 @@ function CameraTile({ camera, heartbeatTick }: CameraTileProps) {
         className="aspect-video w-full bg-slate-950 object-cover"
       />
 
-      <div className="flex items-center justify-between gap-2 bg-slate-900/75 px-3 py-1.5 text-[11px] tabular-nums text-slate-400">
+      <div className="flex flex-wrap items-center justify-between gap-2 bg-slate-900/75 px-3 py-1.5 text-[11px] tabular-nums text-slate-400">
         <span className="truncate">{timeParts.fullText}</span>
-        <span
-          className={`font-bold ${
-            paused ? "text-amber-300" : "text-emerald-400"
-          }`}
-        >
-          {paused ? "PAUSED" : "LIVE"}
-        </span>
+        <div className="flex items-center gap-2">
+          {(camera.track_states || []).length > 0 && (
+            <span className="rounded bg-blue-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-blue-300">
+              {camera.track_states!
+                .map((t) => `${t.track_id}: ${t.liveness_status} (${t.frames_collected}/${t.min_frames})`)
+                .slice(0, 2)
+                .join(" · ")}
+            </span>
+          )}
+          <span
+            className={`font-bold ${
+              paused ? "text-amber-300" : "text-emerald-400"
+            }`}
+          >
+            {paused ? "PAUSED" : "LIVE"}
+          </span>
+        </div>
       </div>
     </div>
   );

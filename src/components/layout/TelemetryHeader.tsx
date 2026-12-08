@@ -7,20 +7,28 @@ import {
   LayoutDashboard,
   RotateCcw,
   ScanFace,
+  ShieldAlert,
   Trash2,
   UserPlus,
   Users,
 } from "lucide-react";
 import { WsConnectionStatus } from "@/hooks/useAttendanceSocket";
-import { VectorStoreStatus } from "@/lib/types";
+import { LivenessEngineStatus, VectorStoreStatus } from "@/lib/types";
 
-export type DashboardTab = "overview" | "live" | "logs" | "employees";
+export type DashboardTab =
+  | "overview"
+  | "live"
+  | "logs"
+  | "employees"
+  | "security";
 
 interface TelemetryHeaderProps {
   wsStatus: WsConnectionStatus;
   istClock: string;
   recognitionThreshold: number;
   vectorStore: VectorStoreStatus | null;
+  livenessEngine: LivenessEngineStatus | null;
+  spoofCount: number;
   activeTab: DashboardTab;
   onTabChange: (tab: DashboardTab) => void;
   onOpenRegister: () => void;
@@ -34,6 +42,8 @@ export function TelemetryHeader({
   istClock,
   recognitionThreshold,
   vectorStore,
+  livenessEngine,
+  spoofCount,
   activeTab,
   onTabChange,
   onOpenRegister,
@@ -49,6 +59,8 @@ export function TelemetryHeader({
   const isEngineError =
     engine === "typesense_error" ||
     Boolean(vectorStore && vectorStore.ready === false && vectorStore.last_error);
+
+  const isLivenessAvailable = livenessEngine?.available !== false;
 
   const wsLabel =
     wsStatus === "connected"
@@ -78,6 +90,11 @@ export function TelemetryHeader({
       label: "Directory",
       icon: <Users className="h-3.5 w-3.5" />,
     },
+    {
+      id: "security",
+      label: spoofCount > 0 ? `Security (${spoofCount})` : "Security Events",
+      icon: <ShieldAlert className="h-3.5 w-3.5" />,
+    },
   ];
 
   return (
@@ -100,7 +117,7 @@ export function TelemetryHeader({
         <div className="flex flex-wrap items-center gap-3">
           <div
             className="flex flex-wrap items-center gap-2.5 rounded-full border border-slate-700/50 bg-slate-950/75 px-3.5 py-1.5 text-xs tabular-nums"
-            title="WebSocket status, Typesense vector engine, and live IST clock"
+            title="WebSocket status, Typesense vector engine, Liveness engine, and live IST clock"
           >
             <span className="inline-flex items-center gap-1.5 font-semibold text-slate-200">
               <span
@@ -124,10 +141,35 @@ export function TelemetryHeader({
                   ? "border-amber-500/40 bg-amber-500/15 text-amber-300"
                   : "border-emerald-500/35 bg-emerald-500/15 text-emerald-300"
               }`}
+              title="Typesense Face Recognition Engine"
             >
               {isEngineError
                 ? `Typesense Offline · ${threshStr}`
                 : `Typesense · ${threshStr}`}
+            </span>
+
+            <span className="h-3.5 w-px bg-slate-700" />
+
+            <span
+              id="livenessEngineBadge"
+              className={`rounded-full border px-2.5 py-0.5 text-[11px] font-bold whitespace-nowrap ${
+                livenessEngine === null
+                  ? "border-slate-600/40 bg-slate-800/60 text-slate-300"
+                  : isLivenessAvailable
+                  ? "border-cyan-500/35 bg-cyan-500/15 text-cyan-300"
+                  : "border-red-500/45 bg-red-500/20 text-red-200"
+              }`}
+              title={
+                livenessEngine
+                  ? `${livenessEngine.model_version} (${livenessEngine.last_error || "CPU Ready"})`
+                  : "Checking passive liveness model..."
+              }
+            >
+              {livenessEngine === null
+                ? "Liveness · Checking"
+                : isLivenessAvailable
+                ? "Liveness · ONNX Ready"
+                : "Liveness · MODEL_UNAVAILABLE"}
             </span>
 
             <span className="h-3.5 w-px bg-slate-700" />

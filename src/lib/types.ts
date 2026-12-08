@@ -1,5 +1,12 @@
 export type AttendanceFilter = "ALL" | "IN_OFFICE" | "CHECKED_OUT" | "UNAUTHORIZED";
 
+export type LivenessStatusValue =
+  | "LIVE"
+  | "SPOOF"
+  | "UNCERTAIN"
+  | "PROCESSING"
+  | "MODEL_UNAVAILABLE";
+
 export interface VectorStoreStatus {
   backend?: string;
   primary_engine?: string;
@@ -13,6 +20,58 @@ export interface VectorStoreStatus {
   collection?: string;
   unknown_collection?: string;
   last_error?: string | null;
+}
+
+export interface LivenessEngineStatus {
+  available: boolean;
+  model_version: string;
+  license?: string;
+  model_file?: string;
+  providers?: string[];
+  last_latency_ms?: number | null;
+  last_error?: string | null;
+  loaded?: boolean;
+}
+
+export interface LivenessStatusResponse {
+  engine: LivenessEngineStatus;
+  config: {
+    model_version: string;
+    model_license: string;
+    crop_scale: number;
+    input_size: number[];
+    min_frames: number;
+    max_frames: number;
+    max_sequence_age_seconds: number;
+    live_threshold: number;
+    spoof_threshold: number;
+    min_frame_sharpness: number;
+  };
+  recent_events_count: number;
+  server_time_ist?: string;
+}
+
+export interface SecurityEventItem {
+  id: number | string | null;
+  camera_id: string;
+  track_id: string;
+  event_type: "spoof_detected" | "liveness_uncertain" | "liveness_model_error" | string;
+  model_version: string;
+  created_at: string;
+}
+
+export interface LivenessEventsResponse {
+  events: SecurityEventItem[];
+  count: number;
+  model_version: string;
+  server_time_ist?: string;
+}
+
+export interface StreamTrackState {
+  track_id: string;
+  liveness_status: LivenessStatusValue | string;
+  frames_collected: number;
+  min_frames: number;
 }
 
 export interface AttendanceRecord {
@@ -55,6 +114,7 @@ export interface StreamCameraInfo {
   updated_at_ts?: number;
   age_seconds?: number;
   active?: boolean;
+  track_states?: StreamTrackState[];
   seenAtClientMs?: number;
 }
 
@@ -64,12 +124,17 @@ export interface LiveDetectionEvent {
   name: string;
   camera_id: string;
   camera_type: string;
+  track_id?: string;
+  liveness_status?: LivenessStatusValue | string;
+  real_score?: number;
+  spoof_score?: number;
   similarity_score?: number | string | null;
   threshold?: number;
   search_engine?: string;
   event_time_ist?: string;
   live_photo_url?: string;
   record_id?: number | string | null;
+  reason?: string;
 }
 
 export interface ClientConfigResponse {
@@ -84,6 +149,7 @@ export interface HealthResponse {
   service: string;
   database: string;
   vector_store?: VectorStoreStatus;
+  liveness?: LivenessEngineStatus;
   recognition_threshold: number;
   registered_employees: number;
   attendance_logs_cached: number;
@@ -93,6 +159,7 @@ export interface StreamStatusResponse {
   cameras: StreamCameraInfo[];
   recent_detections: LiveDetectionEvent[];
   vector_store?: VectorStoreStatus;
+  liveness?: LivenessEngineStatus;
   recognition_threshold?: number;
   server_time_ist?: string;
 }
@@ -133,6 +200,7 @@ export interface WsStreamHeartbeatPayload {
   cameras?: StreamCameraInfo[];
   event_time_ist?: string;
   vector_store?: VectorStoreStatus;
+  liveness?: LivenessEngineStatus;
   recognition_threshold?: number;
   search_engine?: string;
 }
@@ -144,6 +212,23 @@ export interface WsCameraDetectionPayload {
   search_engine?: string;
   recognition_threshold?: number;
   vector_store?: VectorStoreStatus;
+  liveness?: LivenessEngineStatus;
+}
+
+export interface WsSecurityLivenessPayload {
+  event: "spoof_detected" | "liveness_uncertain" | "liveness_model_error";
+  camera_id: string;
+  track_id: string;
+  liveness_status: LivenessStatusValue | string;
+  real_score?: number;
+  spoof_score?: number;
+  model_version?: string;
+  reason?: string;
+  event_time_ist?: string;
+  liveness?: LivenessEngineStatus;
+  security_event?: SecurityEventItem | null;
+  vector_store?: VectorStoreStatus;
+  recognition_threshold?: number;
 }
 
 export interface WsAttendanceUpdatePayload {
@@ -161,14 +246,17 @@ export interface WsAttendanceUpdatePayload {
   detection?: LiveDetectionEvent;
   stream_cameras?: StreamCameraInfo[];
   recent_detections?: LiveDetectionEvent[];
+  security_events?: SecurityEventItem[];
   event_time_ist?: string;
   server_time_ist?: string;
   search_engine?: string;
   recognition_threshold?: number;
   vector_store?: VectorStoreStatus;
+  liveness?: LivenessEngineStatus;
 }
 
 export type WsIncomingMessage =
   | WsStreamHeartbeatPayload
   | WsCameraDetectionPayload
+  | WsSecurityLivenessPayload
   | WsAttendanceUpdatePayload;
