@@ -40,11 +40,16 @@ async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(url, init);
   if (!res.ok) {
     const errBody = await parseJsonSafe(res);
-    const msg =
+    const jsonMsg =
       (typeof errBody.detail === "string" && errBody.detail) ||
       (typeof errBody.message === "string" && errBody.message) ||
       (typeof errBody.reason === "string" && errBody.reason) ||
-      `HTTP ${res.status}`;
+      "";
+    const msg =
+      jsonMsg ||
+      (res.status >= 500
+        ? `Backend API server unreachable or internal error (HTTP ${res.status}). Ensure aiface-backend is running on port 8000.`
+        : `HTTP ${res.status}`);
     throw new ApiError(msg, res.status);
   }
   return (await res.json()) as T;

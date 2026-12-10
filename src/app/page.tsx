@@ -16,7 +16,6 @@ import {
 import { formatIstParts } from "@/lib/ist";
 import { AttendanceFilter, AttendanceRecord, EmployeeItem } from "@/lib/types";
 import { useAttendanceSocket } from "@/hooks/useAttendanceSocket";
-import { useIstClock } from "@/hooks/useIstClock";
 import { AttendanceTable } from "@/components/attendance/AttendanceTable";
 import { AttendanceToolbar } from "@/components/attendance/AttendanceToolbar";
 import { PhotoLightboxModal } from "@/components/attendance/PhotoLightboxModal";
@@ -36,7 +35,6 @@ import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { ModalShell } from "@/components/ui/ModalShell";
 
 export default function DashboardPage() {
-  const istClock = useIstClock();
   const {
     records,
     setRecords,
@@ -168,6 +166,10 @@ export default function DashboardPage() {
     toast.error(`Failed to load photo comparison: ${msg}`);
   }, []);
 
+  const handleCloseComparison = useCallback(() => {
+    setComparisonEmpId(null);
+  }, []);
+
   const handleExportCsv = () => {
     const csv = buildAttendanceCsv(filteredRecords);
     const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
@@ -232,7 +234,6 @@ export default function DashboardPage() {
     <div className="mx-auto max-w-[1440px] px-3 py-4 sm:px-7 sm:py-6">
       <TelemetryHeader
         wsStatus={wsStatus}
-        istClock={istClock}
         recognitionThreshold={recognitionThreshold}
         vectorStore={vectorStore}
         livenessEngine={livenessEngine}
@@ -425,7 +426,7 @@ export default function DashboardPage() {
         <PhotoComparisonModal
           key={comparisonEmpId}
           empId={comparisonEmpId}
-          onClose={() => setComparisonEmpId(null)}
+          onClose={handleCloseComparison}
           onError={handleComparisonError}
         />
       )}

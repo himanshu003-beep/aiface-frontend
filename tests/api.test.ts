@@ -42,4 +42,19 @@ describe("typed API client error normalization", () => {
 
     await expect(fetchHealthStatus()).rejects.toThrow("Office camera is unreachable.");
   });
+
+  it("returns actionable message when Next.js proxy returns non-JSON HTTP 500", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        ok: false,
+        status: 500,
+        json: async () => {
+          throw new SyntaxError("Unexpected token I in JSON");
+        },
+      })
+    );
+
+    await expect(fetchHealthStatus()).rejects.toThrow(/Backend API server unreachable/i);
+  });
 });

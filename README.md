@@ -4,7 +4,7 @@ Next.js 15 App Router + React 19 + TypeScript dashboard, live RTSP camera viewer
 
 - **Live Monitoring:** Real-time WebSocket detection feed (`WS /ws/attendance`), flicker-free preloaded camera tiles, pause/resume preview toggle, and live IST telemetry
 - **Enrollment Studio:** Webcam Studio (with SVG face oval overlay), Office Gate RTSP snapshots, upload batch check, sharpness meter, and `Add Angles` flow
-- **Attendance & Directory:** Multi-tab Command Desk (`Command Desk`, `Live Cameras`, `Attendance Logs`, `Directory`), pagination, CSV export, directory search, and custom dark confirmation/toast dialogs
+- **Attendance, Directory & Security:** Multi-tab Command Desk (`Command Desk`, `Live Cameras`, `Attendance Logs`, `Directory`, `Security`), pagination, CSV export, directory search, anti-spoofing telemetry (`Liveness · ONNX Ready`), and custom dark confirmation/toast dialogs
 - **Proxy Integration:** Same-origin `next.config.ts` rewrites (`/api/*`, `/attendance/*`, `/captures/*`, `/employee_photos/*`) forwarding to FastAPI (`:8000`)
 
 ## Quick Start

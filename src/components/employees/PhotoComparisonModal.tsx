@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { fetchEmployeePhotos } from "@/lib/api";
 import { resolvePhotoUrl } from "@/lib/config";
 import { formatIstParts } from "@/lib/ist";
@@ -20,6 +20,12 @@ export function PhotoComparisonModal({
 }: PhotoComparisonModalProps) {
   const [data, setData] = useState<EmployeePhotosComparison | null>(null);
   const [loading, setLoading] = useState(true);
+  const onCloseRef = useRef(onClose);
+  const onErrorRef = useRef(onError);
+  useEffect(() => {
+    onCloseRef.current = onClose;
+    onErrorRef.current = onError;
+  }, [onClose, onError]);
 
   useEffect(() => {
     let cancelled = false;
@@ -29,8 +35,8 @@ export function PhotoComparisonModal({
       })
       .catch((err) => {
         if (!cancelled) {
-          onError(err instanceof Error ? err.message : String(err));
-          onClose();
+          onErrorRef.current(err instanceof Error ? err.message : String(err));
+          onCloseRef.current();
         }
       })
       .finally(() => {
@@ -39,7 +45,7 @@ export function PhotoComparisonModal({
     return () => {
       cancelled = true;
     };
-  }, [empId, onClose, onError]);
+  }, [empId]);
 
   const title = data
     ? `${data.name || "Employee"} (${data.emp_id || empId})`

@@ -13,7 +13,20 @@ import {
   Users,
 } from "lucide-react";
 import { WsConnectionStatus } from "@/hooks/useAttendanceSocket";
+import { useIstClock } from "@/hooks/useIstClock";
 import { LivenessEngineStatus, VectorStoreStatus } from "@/lib/types";
+
+function LiveIstClockText() {
+  const istClock = useIstClock();
+  return (
+    <span
+      id="liveIstClock"
+      className="font-semibold text-slate-400 whitespace-nowrap"
+    >
+      {istClock}
+    </span>
+  );
+}
 
 export type DashboardTab =
   | "overview"
@@ -24,7 +37,6 @@ export type DashboardTab =
 
 interface TelemetryHeaderProps {
   wsStatus: WsConnectionStatus;
-  istClock: string;
   recognitionThreshold: number;
   vectorStore: VectorStoreStatus | null;
   livenessEngine: LivenessEngineStatus | null;
@@ -39,7 +51,6 @@ interface TelemetryHeaderProps {
 
 export function TelemetryHeader({
   wsStatus,
-  istClock,
   recognitionThreshold,
   vectorStore,
   livenessEngine,
@@ -174,12 +185,7 @@ export function TelemetryHeader({
 
             <span className="h-3.5 w-px bg-slate-700" />
 
-            <span
-              id="liveIstClock"
-              className="font-semibold text-slate-400 whitespace-nowrap"
-            >
-              {istClock}
-            </span>
+            <LiveIstClockText />
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
